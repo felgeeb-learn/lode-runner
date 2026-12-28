@@ -1452,11 +1452,15 @@
     if (tries > 40) { clearInterval(boot); return; }
     if (!ready()) return;
     clearInterval(boot);
-    if (saved.level && saved.level > 1) {
+    if (saved.level && saved.level > 0) {
       try {
-        window.LodeRunnerGame.loadLevel(saved.level - 1);
-        if (saved.score) window.LodeRunnerGame.game.score = saved.score;
-        banner('\u0643\u0645\u0651\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + saved.level);
+        var G = window.LodeRunnerGame;
+        G.newGame();
+        G.loadLevel(saved.level);
+        G.game.level = saved.level;
+        G.game.score = saved.score || 0;
+        G.game.lives = saved.lives || 3;
+        banner('\u0643\u0645\u0651\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + (saved.level + 1));
       } catch (e) {}
     }
     tick();
@@ -1476,7 +1480,7 @@
   function tick() {
     var s = snapshot();
     if (!s) return;
-    var rec = { level: s.level, score: s.score, bestLevel: best.level, bestScore: best.score };
+    var rec = { level: s.level, score: s.score, lives: s.lives, bestLevel: best.level, bestScore: best.score };
     if (s.level > best.level) best.level = s.level;
     if (s.score > best.score) best.score = s.score;
     rec.bestLevel = best.level;
