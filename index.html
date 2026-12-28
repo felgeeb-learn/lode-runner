@@ -1,0 +1,1492 @@
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Lode Runner</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lode Runner">
+<meta name="theme-color" content="#0b0f17">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #05060f;
+    background-image: radial-gradient(1100px 550px at 50% -10%, #1b2150 0%, #05060f 60%);
+    color: #eef1ff;
+    font-family: system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    user-select: none; -webkit-user-select: none;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 10px 12px 14px; }
+  .hud {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .title {
+    font-family: "Courier New", monospace; font-weight: 700; letter-spacing: 2px;
+    font-size: clamp(18px, 4.5vw, 26px); color: #ffd23f;
+    text-shadow: 2px 2px 0 #b33a1e, 4px 4px 0 rgba(0,0,0,.55);
+    direction: ltr;
+  }
+  .stat {
+    background: #11162f; border: 2px solid #2a3263; border-radius: 8px;
+    padding: 4px 10px; font-size: 14px; line-height: 1.25; white-space: nowrap;
+  }
+  .stat b { font-family: "Courier New", monospace; color: #7df0ff; font-size: 16px; }
+  .stat .hearts { color: #ff5b74; letter-spacing: 2px; font-size: 15px; }
+  .hud .spacer { flex: 1; }
+  .icon-btn {
+    min-width: 44px; min-height: 44px; padding: 6px 10px;
+    background: #11162f; color: #eef1ff; border: 2px solid #2a3263; border-radius: 8px;
+    font-size: 17px; cursor: pointer; font-family: inherit;
+  }
+  .icon-btn:active { background: #232b57; }
+  .stage {
+    position: relative; direction: ltr;
+    border: 3px solid #2a3263; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 0 0 3px #05060f, 0 14px 40px rgba(0,0,0,.6), 0 0 34px rgba(55,213,232,.12);
+    background: #07081a;
+  }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 28 / 16; touch-action: none; }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; text-align: center;
+    background: rgba(4,5,18,.78); padding: 16px; direction: rtl;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h1 {
+    margin: 0; font-family: "Courier New", monospace; direction: ltr;
+    font-size: clamp(30px, 8vw, 54px); letter-spacing: 3px; color: #ffd23f;
+    text-shadow: 3px 3px 0 #b33a1e, 6px 6px 0 rgba(0,0,0,.6);
+  }
+  .overlay h2 { margin: 0; font-size: clamp(22px, 6vw, 34px); color: #7df0ff; }
+  .overlay p { margin: 0; font-size: clamp(14px, 3.8vw, 17px); line-height: 1.7; color: #d7dcff; max-width: 560px; }
+  .overlay .big-btn {
+    min-height: 54px; padding: 10px 34px; font-size: 20px; font-weight: 700;
+    font-family: inherit; color: #221a00; background: #ffd23f; border: 0; border-radius: 10px;
+    box-shadow: 0 5px 0 #b8860b; cursor: pointer;
+  }
+  .overlay .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #b8860b; }
+  .banner {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(10,13,34,.92); border: 2px solid #ffd23f; color: #ffd23f;
+    border-radius: 8px; padding: 6px 18px; font-size: clamp(15px, 4vw, 20px); font-weight: 700;
+    direction: rtl; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap;
+  }
+  .banner.show { opacity: 1; }
+  .controls {
+    direction: ltr; display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 12px; margin-top: 12px; touch-action: none;
+  }
+  .dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 5px; }
+  .pad-btn, .dig-btn {
+    border: 2px solid #2a3263; background: #141a3a; color: #eef1ff; cursor: pointer;
+    font-family: inherit; touch-action: none; padding: 0;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+  }
+  .pad-btn { border-radius: 12px; font-size: 24px; min-width: 58px; min-height: 58px; }
+  .pad-btn.held, .dig-btn.held { background: #2b3a8f; border-color: #37d5e8; }
+  .pad-up { grid-column: 2; grid-row: 1; }
+  .pad-left { grid-column: 1; grid-row: 2; }
+  .pad-mid { grid-column: 2; grid-row: 2; background: #0c1028; border-radius: 12px; border: 2px solid #1c2349; }
+  .pad-right { grid-column: 3; grid-row: 2; }
+  .pad-down { grid-column: 2; grid-row: 3; }
+  .digs { display: flex; gap: 12px; align-items: flex-end; padding-bottom: 6px; }
+  .dig-btn {
+    width: 82px; height: 82px; border-radius: 50%; font-size: 15px; font-weight: 700; line-height: 1.3;
+    background: #3a1c10; border-color: #8a4a22; color: #ffcf9e;
+  }
+  .dig-btn .pick { font-size: 26px; line-height: 1; }
+  .dig-btn.held { background: #6e3418; border-color: #ffb35c; }
+  .hint { text-align: center; color: #8f97c9; font-size: 13.5px; line-height: 1.8; margin: 12px 4px 0; }
+  .hint b { color: #c9d1ff; }
+  kbd {
+    font-family: "Courier New", monospace; background: #141a3a; border: 1px solid #2a3263;
+    border-bottom-width: 3px; border-radius: 5px; padding: 0 6px; direction: ltr; display: inline-block;
+  }
+  @media (max-width: 430px) {
+    .dpad { grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); }
+    .pad-btn { min-width: 54px; min-height: 54px; }
+    .dig-btn { width: 74px; height: 74px; }
+    .stat { font-size: 13px; padding: 3px 8px; }
+  }
+  /* Landscape phones: the game fills the height, and the touch controls
+     float over the free space at the sides instead of sitting below the
+     fold. The stage is only shortened by the compact HUD, so it stays big. */
+  @media (orientation: landscape) and (max-height: 600px) {
+    html, body { height: 100dvh; overflow: hidden; }
+    .wrap {
+      max-width: none; height: 100dvh;
+      padding: 4px max(8px, env(safe-area-inset-right, 0px))
+               max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))
+               max(8px, env(safe-area-inset-left, 0px));
+      display: flex; flex-direction: column;
+    }
+    .hud { flex-wrap: nowrap; gap: 6px; margin-bottom: 4px; }
+    .title { font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+    .stat { font-size: 12px; padding: 2px 7px; border-width: 1px; }
+    .stat b { font-size: 13px; }
+    .stat .hearts { font-size: 12px; }
+    .icon-btn { min-width: 38px; min-height: 34px; padding: 2px 7px; font-size: 15px; }
+    .stage {
+      width: min(100%, calc((100dvh - 46px
+        - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) * 28 / 16));
+      margin: 0 auto; flex: none;
+    }
+    .hint { display: none; }
+    .overlay { gap: 6px; padding: 10px 14px; }
+    .overlay h1 { font-size: 30px; }
+    .overlay h2 { font-size: 21px; }
+    .overlay p { font-size: 13.5px; line-height: 1.55; }
+    .overlay .big-btn { min-height: 46px; padding: 8px 28px; font-size: 18px; }
+    .banner { top: 8px; font-size: 15px; padding: 4px 14px; }
+    .controls {
+      position: fixed; z-index: 10; margin: 0;
+      left: max(6px, env(safe-area-inset-left, 0px));
+      right: max(6px, env(safe-area-inset-right, 0px));
+      bottom: calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      pointer-events: none;
+    }
+    .controls button { pointer-events: auto; }
+    .dpad { grid-template-columns: repeat(3, 45px); grid-template-rows: repeat(3, 45px); gap: 4px; }
+    .pad-btn {
+      min-width: 45px; min-height: 45px; font-size: 19px;
+      background: rgba(20, 26, 58, .78);
+    }
+    .pad-mid { background: rgba(12, 16, 40, .55); }
+    .digs { gap: 9px; padding-bottom: 0; }
+    .dig-btn {
+      width: 64px; height: 64px; font-size: 12.5px;
+      background: rgba(58, 28, 16, .82);
+    }
+    .dig-btn .pick { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <div class="title">LODE RUNNER</div>
+    <div class="stat">النقاط <b id="hudScore">0</b></div>
+    <div class="stat">المستوى <b id="hudLevel">1</b></div>
+    <div class="stat">الدهب <b id="hudGold">0/8</b></div>
+    <div class="stat">القلوب <span class="hearts" id="hudLives">♥♥♥♥</span></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="btnSound" type="button" aria-label="الصوت">🔊</button>
+    <button class="icon-btn" id="btnRestart" type="button" aria-label="إعادة المستوى">↺</button>
+    <button class="icon-btn" id="btnPause" type="button" aria-label="إيقاف مؤقت">⏸</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="game" width="930" height="531" aria-label="لعبة Lode Runner"></canvas>
+    <div class="banner" id="banner"></div>
+    <div class="overlay" id="overlay">
+      <h1 id="ovTitle">LODE RUNNER</h1>
+      <h2 id="ovSub" hidden=""></h2>
+      <p id="ovText">اجمع كل الدهب، احفر حفر توقّع فيها الحراس، وبعدين اطلع بسلم الخروج اللي هيظهر فوق. ما تخليش حارس يلمسك، وما تقفش في حفرة وهي بتتقفل!</p>
+      <button class="big-btn" id="ovBtn" type="button">▶ العب</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="dpad" aria-label="أزرار الحركة">
+      <button class="pad-btn pad-up" id="btnUp" type="button" aria-label="فوق">▲</button>
+      <button class="pad-btn pad-left" id="btnLeft" type="button" aria-label="شمال">◀</button>
+      <div class="pad-mid"></div>
+      <button class="pad-btn pad-right" id="btnRight" type="button" aria-label="يمين">▶</button>
+      <button class="pad-btn pad-down" id="btnDown" type="button" aria-label="تحت">▼</button>
+    </div>
+    <div class="digs">
+      <button class="dig-btn" id="btnDigLeft" type="button" aria-label="احفر شمال"><span class="pick">⛏</span>حفر شمال</button>
+      <button class="dig-btn" id="btnDigRight" type="button" aria-label="احفر يمين"><span class="pick">⛏</span>حفر يمين</button>
+    </div>
+  </div>
+
+  <p class="hint">
+    على الموبايل لف الشاشة بالعرض عشان اللعبة تكبر. على الكمبيوتر: الأسهم أو <kbd>W A S D</kbd> للحركة، <kbd>Z</kbd> حفر شمال، <kbd>X</kbd> حفر يمين،
+    <kbd>P</kbd> إيقاف، <kbd>R</kbd> إعادة المستوى، <kbd>M</kbd> كتم الصوت.<br>
+    <b>نصيحة:</b> الحارس اللي يقع في الحفرة تقدر تعدّي على راسه، ولو شايل دهب هيوقّعه. السلم الشفاف فوق هو مخرجك بعد ما تلم الدهب كله.
+  </p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var COLS = 28, ROWS = 16, T = 20; // tile px in logical 560x320 space
+  var HOLE_TIME = 5.0;
+
+  var LEVELS = [
+    { name: 'الممر الأول', map: [
+      '                          E ',
+      '                          E ',
+      '                  H   $   E ',
+      '                  H#########',
+      '                  H         ',
+      '                  H         ',
+      '                $ H  $  H   ',
+      '              ##########H   ',
+      '                        H   ',
+      '                        H   ',
+      '    $   $  H ----  $ G  H   ',
+      '  #########H#    ########## ',
+      '           H                ',
+      '           H                ',
+      '   P  $    H        G   $   ',
+      '############################'
+    ]},
+    { name: 'السلالم المتعاكسة', map: [
+      '                         E  ',
+      '                         E  ',
+      '                   H  $  E  ',
+      '                 ##H########',
+      '                   H        ',
+      '  H   $    ------  H  $     ',
+      '##H########      ###########',
+      '  H                         ',
+      '  H  $ G   ------   $    H  ',
+      '###########      ########H##',
+      '                         H  ',
+      '   $     H ------    $ G H  ',
+      '#########H#      ###########',
+      '         H                  ',
+      '  P      H   $G             ',
+      '############################'
+    ]},
+    { name: 'البرج', map: [
+      '                  E         ',
+      '                  E         ',
+      '         H   $    E         ',
+      '        #H###########       ',
+      '         H                  ',
+      '     $   HH ---- H  G$      ',
+      '  ########H#    #H########  ',
+      '          H      H          ',
+      '      H G H  $   H$  H      ',
+      '     #H#####@@@@#####H#     ',
+      '      H              H      ',
+      '   H  H$    ----   $GH  H   ',
+      '  #H########    ########H#  ',
+      '   H                    H   ',
+      '   H P       $ G        H   ',
+      '############################'
+    ]},
+    { name: 'الحبال المعلقة', map: [
+      '                 E          ',
+      '                 E          ',
+      '                 E          ',
+      '          $  H   E      H$  ',
+      '        #####H######  @@H@@@',
+      '             H          H   ',
+      '  H  G$   ---H----   $G HH  ',
+      '##H#######        #######H##',
+      '  H                      H  ',
+      '  H------ H  $ G H ------H  ',
+      '  H      #H######H#      H  ',
+      '  H       H      H       H  ',
+      '  H$  H   H      H   H  $H  ',
+      '######H#  H      H  @H@@@@@@',
+      '  P   H   H  $   H   H  G   ',
+      '############################'
+    ]},
+    { name: 'الخزنة', map: [
+      '                   E        ',
+      '                   E        ',
+      '           H   $   E        ',
+      '          #H##########      ',
+      '           H                ',
+      '        $G HH --  H $       ',
+      '    ########H#  @@H@@@@@    ',
+      '            H     H         ',
+      '    $G H -- H$   -H H G$    ',
+      '@@@@@@@H@  ###### H#H#######',
+      '       H          H H       ',
+      '    H  H$    --   $GH  H    ',
+      '   #H########  ########H#   ',
+      '    H                  H    ',
+      '    H P      $  G      H    ',
+      '############################'
+    ]},
+    { name: 'الهروب الكبير', map: [
+      '                  E         ',
+      '                  E         ',
+      '          $   H $ E         ',
+      '       #######H######       ',
+      '              H             ',
+      '   H  $G   ---H--   G$  H   ',
+      '###H#######      #######H###',
+      '   H                    H   ',
+      '   H   H G$      $G H   H   ',
+      '   H  #H####@@@@####H#  H   ',
+      '   H   H            H   H   ',
+      '   H$  HH -------- HH  $G   ',
+      '########H#        #H########',
+      '        H          H        ',
+      '  P     H    $     H        ',
+      '############################'
+    ]}
+  ];
+
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  // Backing store matches the displayed size (times device pixel ratio) so
+  // sprites move smoothly instead of shimmering through a fixed-size bitmap.
+  function fitCanvas() {
+    var w = canvas.clientWidth || 1120;
+    var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    var bw = Math.max(280, Math.round(w * dpr));
+    var bh = Math.round(bw * ROWS / COLS);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw; canvas.height = bh;
+    }
+    var scale = bw / (COLS * T);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+  fitCanvas();
+  window.addEventListener('resize', fitCanvas);
+  window.addEventListener('orientationchange', function () { setTimeout(fitCanvas, 60); });
+  var el = {};
+  ['hudScore','hudLevel','hudGold','hudLives','overlay','ovTitle','ovSub','ovText','ovBtn','banner',
+   'btnSound','btnRestart','btnPause'].forEach(function (id) { el[id] = document.getElementById(id); });
+
+  var game = {
+    state: 'ready', // ready | playing | paused | dying | banner | gameover | won
+    level: 0, loop: 0, score: 0, scoreAtLevelStart: 0, lives: 3, nextExtraLife: 20000,
+    grid: [], gold: {}, goldTotal: 0, goldGot: 0, exitOpen: false,
+    holes: {}, player: null, guards: [], particles: [], floats: [],
+    time: 0, stateT: 0, shake: 0, bannerT: 0, sound: true, started: false
+  };
+  var input = { left: false, right: false, up: false, down: false };
+
+  function key(x, y) { return x + ',' + y; }
+  function tile(x, y) {
+    if (x < 0 || x >= COLS) return '@';
+    if (y >= ROWS) return '@';
+    if (y < 0) return ' ';
+    return game.grid[y][x];
+  }
+  function isSolid(x, y) { var t = tile(x, y); return t === '#' || t === '@'; }
+  function isLadder(x, y) { var t = tile(x, y); return t === 'H' || (t === 'E' && game.exitOpen); }
+  function passable(x, y) { return !isSolid(x, y); }
+  function cellOf(e) { return { x: Math.round(e.x), y: Math.round(e.y) }; }
+
+  function makeEntity(x, y, isPlayer) {
+    return {
+      x: x, y: y, isPlayer: !!isPlayer, face: 1, phase: Math.random() * 6,
+      falling: false, inHole: false, trapT: 0, holeT: 0, climbOut: null, carry: false, carryT: 0,
+      dead: false, respawnT: 0, target: null, replanT: Math.random() * 0.3,
+      stuckT: 0, lastX: x, lastY: y,
+      digT: 0, digDir: 1, speedMul: 0.92 + Math.random() * 0.16, mode: 'run'
+    };
+  }
+
+  function loadLevel(idx) {
+    var lv = LEVELS[idx % LEVELS.length];
+    game.grid = []; game.gold = {}; game.holes = {}; game.guards = [];
+    game.goldTotal = 0; game.goldGot = 0; game.exitOpen = false;
+    game.particles = []; game.floats = [];
+    for (var y = 0; y < ROWS; y++) {
+      var row = [];
+      for (var x = 0; x < COLS; x++) {
+        var c = lv.map[y].charAt(x);
+        if (c === '$') { game.gold[key(x, y)] = true; game.goldTotal++; c = ' '; }
+        else if (c === 'P') { game.player = makeEntity(x, y, true); c = ' '; }
+        else if (c === 'G') { game.guards.push(makeEntity(x, y, false)); c = ' '; }
+        row.push(c);
+      }
+      game.grid.push(row);
+    }
+    game.scoreAtLevelStart = game.score;
+    updateHud();
+  }
+
+  function guardSpeed() { return (3.15 + (game.level % LEVELS.length) * 0.16 + game.loop * 0.35); }
+
+  // ---------- support / movement ----------
+  function trappedGuardAt(x, y) {
+    for (var i = 0; i < game.guards.length; i++) {
+      var g = game.guards[i];
+      if (!g.dead && g.inHole && !g.climbOut) {
+        var c = cellOf(g);
+        if (c.x === x && c.y === y) return g;
+      }
+    }
+    return null;
+  }
+  function supportInfo(e) {
+    var c = cellOf(e);
+    var onLadder = isLadder(c.x, c.y);
+    var onRope = tile(c.x, c.y) === '-' && Math.abs(e.y - c.y) < 0.45;
+    var belowSolid = isSolid(c.x, c.y + 1);
+    var onLadderTop = isLadder(c.x, c.y + 1) && !onLadder;
+    var onGuardHead = !!trappedGuardAt(c.x, c.y + 1);
+    var inHoleCell = !!game.holes[key(c.x, c.y)];
+    var supported = onLadder || onRope || belowSolid || onLadderTop || onGuardHead || inHoleCell;
+    return { cx: c.x, cy: c.y, onLadder: onLadder, onRope: onRope, belowSolid: belowSolid,
+             onLadderTop: onLadderTop, onGuardHead: onGuardHead, inHoleCell: inHoleCell, supported: supported };
+  }
+
+  function landCheck(e, prevY, newY) {
+    // returns snapped y if e lands / grabs something while falling, else null
+    var cx = Math.round(e.x);
+    // grab rope / ladder when crossing its cell centre
+    var ry = Math.round(newY);
+    if (prevY < ry && newY >= ry) {
+      if (tile(cx, ry) === '-' || isLadder(cx, ry)) return ry;
+    }
+    // ground: first integer row >= prevY whose cell below is solid / ladder top / guard head
+    var gy = Math.ceil(prevY - 0.001);
+    if (gy < 0) gy = 0;
+    if (newY >= gy && gy - prevY < 1.01) {
+      // a dug hole traps whoever falls in: its floor is the bottom of the brick cell
+      if (game.holes[key(cx, gy)]) return gy;
+      if (isSolid(cx, gy + 1) || isLadder(cx, gy + 1) || trappedGuardAt(cx, gy + 1)) return gy;
+    }
+    var hy = Math.round(newY);
+    if (game.holes[key(cx, hy)] && prevY <= hy + 0.25) return hy;
+    return null;
+  }
+
+  function enterHoleCheck(e) {
+    var c = cellOf(e);
+    var h = game.holes[key(c.x, c.y)];
+    if (h && !e.inHole && Math.abs(e.y - c.y) < 0.2) {
+      e.inHole = true; e.holeT = 0;
+      e.trapT = e.isPlayer ? 0 : Math.max(1.7, 2.5 - (game.level % LEVELS.length) * 0.12);
+      if (!e.isPlayer) {
+        addScore(75, e.x, e.y - 1);
+        game.shake = Math.max(game.shake, 0.12);
+        sfx('trap');
+        if (e.carry) dropGold(e);
+      }
+    }
+  }
+
+  function moveEntity(e, dt, dx, dy) {
+    if (e.dead) return;
+    if (e.climbOut) { updateClimbOut(e, dt); return; }
+    if (e.isPlayer && e.digT > 0) { e.digT -= dt; e.mode = 'dig'; return; }
+
+    var s = supportInfo(e);
+    // ladder grab assist: pressing up/down near a ladder column snaps onto it
+    if (dy !== 0 && !s.onLadder && !e.falling) {
+      var cols = [s.cx, s.cx - 1, s.cx + 1];
+      for (var ci = 0; ci < cols.length; ci++) {
+        var lx = cols[ci];
+        if (Math.abs(e.x - lx) < 0.7 && (isLadder(lx, s.cy) || (dy > 0 && isLadder(lx, s.cy + 1)))) {
+          e.x += (lx - e.x) * Math.min(1, dt * 22);
+          if (Math.abs(e.x - lx) < 0.03) e.x = lx;
+          s = supportInfo(e);
+          break;
+        }
+      }
+    }
+    var runSpeed = e.isPlayer ? 5.4 : guardSpeed() * e.speedMul;
+    var climbSpeed = e.isPlayer ? 4.7 : guardSpeed() * 0.92 * e.speedMul;
+
+    // player climbing out of own hole
+    if (e.inHole && e.isPlayer) e.holeT += dt;
+    if (e.inHole && e.isPlayer && (dy < 0 || (dx !== 0 && e.holeT > 0.3))) { startClimbOut(e, dx); return; }
+    if (e.inHole && !e.isPlayer) { e.mode = 'trapped'; return; }
+    if (e.inHole && e.isPlayer) { e.mode = 'trapped'; return; }
+
+    if (!s.supported || (e.falling && !s.onLadder && !s.onRope && !s.belowSolid && !s.onGuardHead && !s.onLadderTop && !s.inHoleCell)) {
+      // falling
+      e.falling = true; e.mode = 'fall';
+      var prevY = e.y;
+      var newY = e.y + 9.5 * dt;
+      if (dx !== 0) {
+        var nx = e.x + dx * 3.4 * dt;
+        var ahead = Math.round(nx + dx * 0.45);
+        if (!isSolid(ahead, Math.round(e.y))) { e.x = nx; e.face = dx; }
+        e.x = Math.max(0, Math.min(COLS - 1, e.x));
+      }
+      var landed = landCheck(e, prevY, newY);
+      if (landed !== null) {
+        e.y = landed; e.falling = false;
+        enterHoleCheck(e);
+        if (!e.isPlayer) e.target = null;
+      } else {
+        e.y = newY;
+      }
+      return;
+    }
+    e.falling = false;
+
+    var wantVertical = dy !== 0 && (s.onLadder || (dy > 0 && (s.onRope || s.onLadderTop)));
+    if (wantVertical && (dx === 0 || s.onLadder)) {
+      // snap x to column centre while climbing
+      e.x += (s.cx - e.x) * Math.min(1, dt * 18);
+      if (Math.abs(e.x - s.cx) < 0.02) e.x = s.cx;
+      e.mode = s.onRope ? 'fall' : 'climb';
+      if (dy < 0) {
+        // climb up: only within / into ladder cells
+        var nyUp = e.y - climbSpeed * dt;
+        if (isLadder(s.cx, s.cy - 1) || nyUp >= s.cy) {
+          e.y = nyUp; e.phase += dt * 9;
+        } else {
+          e.y = Math.max(e.y, s.cy);
+        }
+        if (e.y < 0) e.y = 0;
+      } else {
+        if (s.onRope && !s.onLadder) {
+          // drop off rope
+          e.y += 0.12; e.falling = true; e.mode = 'fall';
+        } else {
+          var nyDown = e.y + climbSpeed * dt;
+          if (passable(s.cx, s.cy + 1) || nyDown <= s.cy) {
+            e.y = nyDown; e.phase += dt * 9;
+          } else {
+            e.y = Math.min(e.y, s.cy);
+          }
+        }
+      }
+      enterHoleCheck(e);
+      return;
+    }
+
+    if (dx !== 0) {
+      e.face = dx;
+      e.mode = s.onRope ? 'rope' : (s.onLadder ? 'climb' : 'run');
+      // settle onto row centre
+      e.y += (s.cy - e.y) * Math.min(1, dt * 20);
+      if (Math.abs(e.y - s.cy) < 0.02) e.y = s.cy;
+      var step = runSpeed * (s.onRope ? 0.92 : 1) * dt;
+      var tx = e.x + dx * step;
+      var aheadCell = Math.round(tx + dx * 0.45);
+      if (isSolid(aheadCell, s.cy)) {
+        tx = aheadCell - dx * 0.95;
+        if ((dx > 0 && tx < e.x) || (dx < 0 && tx > e.x)) tx = e.x;
+      }
+      e.x = Math.max(0, Math.min(COLS - 1, tx));
+      e.phase += dt * (s.onRope ? 7 : 11);
+      enterHoleCheck(e);
+      return;
+    }
+    e.mode = s.onRope ? 'rope' : (s.onLadder ? 'climb' : 'run');
+    // idle settle
+    e.y += (s.cy - e.y) * Math.min(1, dt * 20);
+  }
+
+  function startClimbOut(e, preferDx) {
+    var c = cellOf(e);
+    var sides = preferDx !== 0 ? [preferDx, -preferDx] : [e.face, -e.face];
+    var side = 0;
+    for (var i = 0; i < sides.length; i++) {
+      var sx = c.x + sides[i];
+      if (passable(sx, c.y - 1) && (isSolid(sx, c.y) || isLadder(sx, c.y) || tile(sx, c.y - 1) === '-' || isLadder(sx, c.y - 1))) {
+        side = sides[i]; break;
+      }
+    }
+    e.climbOut = { stage: 'up', hx: c.x, hy: c.y, side: side };
+    e.face = side !== 0 ? side : e.face;
+  }
+  function updateClimbOut(e, dt) {
+    var co = e.climbOut;
+    var speed = e.isPlayer ? 4.6 : 3.4;
+    e.mode = 'climb'; e.phase += dt * 9;
+    if (co.stage === 'up') {
+      e.x += (co.hx - e.x) * Math.min(1, dt * 16);
+      e.y -= speed * dt;
+      if (e.y <= co.hy - 1) {
+        e.y = co.hy - 1;
+        if (co.side !== 0) co.stage = 'side';
+        else { e.inHole = false; e.climbOut = null; e.falling = true; }
+      }
+    } else {
+      var targetX = co.hx + co.side;
+      var dir = targetX > e.x ? 1 : -1;
+      e.x += dir * speed * dt;
+      e.y = co.hy - 1;
+      if ((dir > 0 && e.x >= targetX) || (dir < 0 && e.x <= targetX)) {
+        e.x = targetX; e.inHole = false; e.climbOut = null; e.target = null;
+      }
+    }
+  }
+
+  // ---------- digging ----------
+  function dig(dir) {
+    if (game.state !== 'playing') return;
+    var p = game.player;
+    if (!p || p.dead || p.falling || p.inHole || p.climbOut || p.digT > 0) return;
+    var s = supportInfo(p);
+    if (s.onRope || s.onLadder) return;
+    if (!s.belowSolid && !s.onLadderTop && !s.onGuardHead) return;
+    var tx = s.cx + dir, ty = s.cy + 1;
+    if (tile(tx, ty) !== '#') { sfx('deny'); return; }
+    if (isSolid(tx, s.cy) || isLadder(tx, s.cy) || tile(tx, s.cy) === '-') { sfx('deny'); return; }
+    if (game.gold[key(tx, s.cy)]) { sfx('deny'); return; }
+    var i, c;
+    var all = game.guards.concat([p]);
+    for (i = 0; i < all.length; i++) {
+      if (all[i].dead) continue;
+      c = cellOf(all[i]);
+      if (c.x === tx && c.y === s.cy) { sfx('deny'); return; }
+    }
+    p.x = s.cx; p.y = s.cy; p.face = dir; p.digDir = dir; p.digT = 0.24; p.mode = 'dig';
+    game.grid[ty][tx] = ' ';
+    game.holes[key(tx, ty)] = { x: tx, y: ty, t: HOLE_TIME };
+    spawnParticles(tx, ty, '#e07a3f', 14);
+    sfx('dig');
+  }
+
+  function updateHoles(dt) {
+    for (var k in game.holes) {
+      var h = game.holes[k];
+      h.t -= dt;
+      if (h.t > 0) continue;
+      delete game.holes[k];
+      game.grid[h.y][h.x] = '#';
+      spawnParticles(h.x, h.y, '#c7512f', 8);
+      // crush whoever is still inside
+      var all = game.guards.concat([game.player]);
+      for (var i = 0; i < all.length; i++) {
+        var e = all[i];
+        if (e.dead) continue;
+        var c = cellOf(e);
+        var inside = c.x === h.x && e.y > h.y - 0.55 && e.y < h.y + 0.6;
+        if (inside) {
+          if (e.isPlayer) { killPlayer('اتقفلت الحفرة عليك!'); }
+          else killGuard(e);
+        } else if (e.inHole && c.x === h.x && c.y === h.y) {
+          e.inHole = false; e.climbOut = null;
+        }
+      }
+    }
+  }
+
+  function killGuard(g) {
+    if (g.carry) dropGold(g);
+    g.dead = true; g.inHole = false; g.climbOut = null; g.respawnT = 2.6; g.target = null;
+    addScore(75, g.x, g.y - 1);
+    spawnParticles(g.x, g.y, '#ff5b74', 16);
+    sfx('guardDie');
+  }
+  function respawnGuard(g) {
+    for (var tries = 0; tries < 40; tries++) {
+      var x = 1 + Math.floor(Math.random() * (COLS - 2));
+      if (passable(x, 0) && passable(x, 1) && tile(x, 1) !== '-' &&
+          Math.abs(x - game.player.x) > 4) {
+        g.x = x; g.y = 0; g.dead = false; g.falling = true; g.inHole = false;
+        g.climbOut = null; g.target = null; g.carry = false;
+        spawnParticles(x, 0, '#7df0ff', 8);
+        return;
+      }
+    }
+    g.respawnT = 0.5;
+  }
+
+  function dropGold(g) {
+    g.carry = false; g.carryT = 0;
+    var c = cellOf(g);
+    var spots = [[c.x, c.y - 1], [c.x - 1, c.y - 1], [c.x + 1, c.y - 1], [c.x, c.y], [c.x - 1, c.y], [c.x + 1, c.y]];
+    for (var i = 0; i < spots.length; i++) {
+      var x = spots[i][0], y = spots[i][1];
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) continue;
+      if (!passable(x, y) || game.gold[key(x, y)]) continue;
+      if (game.holes[key(x, y)]) continue;
+      game.gold[key(x, y)] = true;
+      spawnParticles(x, y, '#ffd23f', 8);
+      return;
+    }
+    // last resort: count it as collected so the level can never soft-lock
+    game.goldGot++;
+    checkExitOpen();
+  }
+
+  // ---------- guard AI (weighted shortest path) ----------
+  function graphNeighbors(x, y) {
+    var out = [];
+    var cur = tile(x, y);
+    var onLadder = isLadder(x, y);
+    var onRope = cur === '-';
+    var supported = onLadder || onRope || isSolid(x, y + 1) || isLadder(x, y + 1) || !!trappedGuardAt(x, y + 1) || !!game.holes[key(x, y)];
+    function push(nx, ny, cost) {
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+      if (!passable(nx, ny)) return;
+      if (game.holes[key(nx, ny)]) cost = Math.min(cost, 0.55); // guards blunder into holes
+      out.push({ x: nx, y: ny, cost: cost });
+    }
+    if (!supported) {
+      push(x, y + 1, 0.8);
+      push(x - 1, y, 1); push(x + 1, y, 1);
+      return out;
+    }
+    push(x - 1, y, 1); push(x + 1, y, 1);
+    if (onLadder) { push(x, y - 1, 1.05); push(x, y + 1, 1.05); }
+    if (isLadder(x, y + 1)) push(x, y + 1, 1.05);
+    if (onRope) push(x, y + 1, 1.2); // drop
+    return out;
+  }
+  function findNextStep(fromX, fromY, toX, toY) {
+    if (fromX === toX && fromY === toY) return null;
+    var dist = {}, prev = {}, visited = {};
+    var startK = key(fromX, fromY), goalK = key(toX, toY);
+    dist[startK] = 0;
+    var pq = [{ x: fromX, y: fromY, d: 0 }];
+    while (pq.length) {
+      var bi = 0;
+      for (var i = 1; i < pq.length; i++) if (pq[i].d < pq[bi].d) bi = i;
+      var cur = pq.splice(bi, 1)[0];
+      var ck = key(cur.x, cur.y);
+      if (visited[ck]) continue;
+      visited[ck] = true;
+      if (ck === goalK) break;
+      var ns = graphNeighbors(cur.x, cur.y);
+      for (var j = 0; j < ns.length; j++) {
+        var n = ns[j], nk = key(n.x, n.y);
+        var nd = cur.d + n.cost;
+        if (dist[nk] === undefined || nd < dist[nk]) {
+          dist[nk] = nd; prev[nk] = ck;
+          pq.push({ x: n.x, y: n.y, d: nd });
+        }
+      }
+    }
+    if (!prev[goalK] && goalK !== startK) return null;
+    var k = goalK, guard = 0;
+    while (prev[k] && prev[k] !== startK && guard++ < 600) k = prev[k];
+    var parts = k.split(',');
+    return { x: +parts[0], y: +parts[1] };
+  }
+
+  function planGuardStep(g, c) {
+    g.replanT = 0.45;
+    var pc = cellOf(game.player);
+    if (Math.random() < 0.05) {
+      // occasional dumb step, but never a sudden reversal (reads as stutter)
+      var ns = graphNeighbors(c.x, c.y).filter(function (n) {
+        return !(n.y === c.y && n.x - c.x === -g.face);
+      });
+      if (ns.length) { g.target = ns[Math.floor(Math.random() * ns.length)]; return; }
+    }
+    g.target = findNextStep(c.x, c.y, pc.x, pc.y);
+    if (g.target && g.target.x === c.x && g.target.y === c.y) g.target = null;
+  }
+
+  function guardInput(g, dt) {
+    var c = cellOf(g);
+    var aligned = Math.abs(g.x - c.x) < 0.09 && Math.abs(g.y - c.y) < 0.09;
+    var reached = g.target && Math.abs(g.x - g.target.x) < 0.09 && Math.abs(g.y - g.target.y) < 0.09;
+    // A target that is no longer next to the guard is stale (the guard fell
+    // past it, was pushed off a ladder, ...). Following it anyway used to
+    // deadlock the guard forever: it pressed up/down off-ladder, never
+    // moved, and never replanned because it was not cell-aligned.
+    var stale = g.target &&
+      Math.abs(g.target.x - c.x) + Math.abs(g.target.y - c.y) > 1;
+    g.replanT -= dt;
+    if (!g.target || reached || stale || (aligned && g.replanT <= 0)) {
+      planGuardStep(g, c);
+    }
+    if (!g.target) {
+      // fall back to plain chase
+      var ddx = game.player.x - g.x;
+      return { dx: Math.abs(ddx) > 0.2 ? (ddx > 0 ? 1 : -1) : 0, dy: 0 };
+    }
+    // The target is an adjacent cell: move along that axis only. Pressing
+    // vertically toward a cell in another column (or vice versa) is what
+    // froze guards beside ladders and on ropes.
+    var dx = 0, dy = 0;
+    if (g.target.x === c.x && Math.abs(g.target.y - g.y) > 0.07) {
+      dy = g.target.y > g.y ? 1 : -1;
+    } else if (g.target.y === c.y && Math.abs(g.target.x - g.x) > 0.07) {
+      dx = g.target.x > g.x ? 1 : -1;
+    } else if (Math.abs(g.target.x - g.x) > 0.07) {
+      dx = g.target.x > g.x ? 1 : -1;
+    } else if (Math.abs(g.target.y - g.y) > 0.07) {
+      dy = g.target.y > g.y ? 1 : -1;
+    }
+    return { dx: dx, dy: dy };
+  }
+
+  // ---------- scoring / flow ----------
+  function addScore(n, x, y) {
+    game.score += n;
+    if (x !== undefined) game.floats.push({ x: x, y: y, text: '+' + n, t: 0.9 });
+    if (game.score >= game.nextExtraLife) {
+      game.nextExtraLife += 20000;
+      game.lives++;
+      showBanner('قلب إضافي! ♥');
+      sfx('extra');
+    }
+    updateHud();
+  }
+  function checkExitOpen() {
+    if (!game.exitOpen && game.goldGot >= game.goldTotal) {
+      game.exitOpen = true;
+      showBanner('جمعت الدهب كله! اطلع بسلم الخروج ⬆');
+      sfx('exit');
+    }
+    updateHud();
+  }
+  function killPlayer(reason) {
+    if (game.state !== 'playing') return;
+    game.state = 'dying'; game.stateT = 1.25; game.shake = 0.35;
+    game.deathReason = reason || 'مسكك حارس!';
+    spawnParticles(game.player.x, game.player.y, '#ffffff', 22);
+    sfx('die');
+  }
+  function afterDeath() {
+    game.lives--;
+    updateHud();
+    if (game.lives < 0) {
+      game.state = 'gameover';
+      showOverlay('GAME OVER', 'خلصت القلوب', 'نقاطك: ' + game.score + ' — وصلت للمستوى ' + ((game.level % LEVELS.length) + 1) + '. العب تاني وحاول توقّع الحراس في الحفر قبل ما يقربوا منك!', '▶ العب من الأول');
+      sfx('over');
+    } else {
+      game.score = game.scoreAtLevelStart;
+      loadLevel(game.level);
+      game.state = 'banner'; game.stateT = 1.15;
+      showBanner(game.deathReason + ' فاضل ' + (game.lives + 1) + ' محاولة');
+    }
+  }
+  function levelClear() {
+    addScore(1000, game.player.x, 1.5);
+    game.level++;
+    if (game.level % LEVELS.length === 0) {
+      game.loop++;
+      game.state = 'won';
+      showOverlay('🏆 برافو يا بطل!', 'خلصت المستويات الستة',
+        'نقاطك: ' + game.score + '. كمل جولة جديدة — الحراس هيبقوا أسرع المرة دي!',
+        '▶ كمل الجولة ' + (game.loop + 1));
+      sfx('win');
+      loadLevel(game.level);
+    } else {
+      loadLevel(game.level);
+      game.state = 'banner'; game.stateT = 1.5;
+      showBanner('المستوى ' + ((game.level % LEVELS.length) + 1) + ': ' + LEVELS[game.level % LEVELS.length].name);
+      sfx('win');
+    }
+    updateHud();
+  }
+  function restartLevel() {
+    if (game.state === 'ready' || game.state === 'gameover') return;
+    game.score = game.scoreAtLevelStart;
+    loadLevel(game.level);
+    hideOverlay();
+    game.state = 'banner'; game.stateT = 0.8;
+    showBanner('المستوى ' + ((game.level % LEVELS.length) + 1) + ': ' + LEVELS[game.level % LEVELS.length].name);
+  }
+  function newGame() {
+    game.level = 0; game.loop = 0; game.score = 0; game.lives = 3; game.nextExtraLife = 20000;
+    loadLevel(0);
+    hideOverlay();
+    game.state = 'banner'; game.stateT = 1.3;
+    showBanner('المستوى 1: ' + LEVELS[0].name);
+    game.started = true;
+  }
+
+  // ---------- update ----------
+  function update(dt) {
+    game.time += dt;
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - dt);
+    updateParticles(dt);
+    if (game.bannerT > 0) {
+      game.bannerT -= dt;
+      if (game.bannerT <= 0) el.banner.className = 'banner';
+    }
+    if (game.state === 'dying') {
+      game.stateT -= dt;
+      if (game.stateT <= 0) afterDeath();
+      return;
+    }
+    if (game.state === 'banner') {
+      game.stateT -= dt;
+      if (game.stateT <= 0) game.state = 'playing';
+      return;
+    }
+    if (game.state !== 'playing') return;
+
+    var p = game.player;
+    var dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    var dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+    moveEntity(p, dt, dx, dy);
+
+    // gold pickup
+    var pc = cellOf(p);
+    if (game.gold[key(pc.x, pc.y)] && Math.abs(p.x - pc.x) < 0.6 && Math.abs(p.y - pc.y) < 0.6) {
+      delete game.gold[key(pc.x, pc.y)];
+      game.goldGot++;
+      addScore(250, pc.x, pc.y - 0.7);
+      spawnParticles(pc.x, pc.y, '#ffd23f', 10);
+      sfx('gold');
+      checkExitOpen();
+    }
+    // exit
+    if (game.exitOpen && tile(pc.x, 0) === 'E' && pc.y === 0 && p.y <= 0.08) { levelClear(); return; }
+    if (p.y > ROWS - 0.4 && !supportInfo(p).supported) { killPlayer('وقعت!'); return; }
+
+    // guards
+    for (var i = 0; i < game.guards.length; i++) {
+      var g = game.guards[i];
+      if (g.dead) {
+        g.respawnT -= dt;
+        if (g.respawnT <= 0) respawnGuard(g);
+        continue;
+      }
+      if (g.inHole && !g.climbOut) {
+        g.trapT -= dt;
+        g.mode = 'trapped';
+        if (g.trapT <= 0) startClimbOut(g, 0);
+      } else {
+        var gi = guardInput(g, dt);
+        moveEntity(g, dt, gi.dx, gi.dy);
+        // Watchdog: a free guard should never stand still. If one has not
+        // moved for a while (unforeseen geometry), force a fresh plan and,
+        // if that gives nothing, a step to a random reachable neighbour.
+        if (!g.falling && !g.inHole && !g.climbOut) {
+          var movedDist = Math.abs(g.x - g.lastX) + Math.abs(g.y - g.lastY);
+          if (movedDist < 0.002) {
+            g.stuckT += dt;
+            if (g.stuckT > 0.7) {
+              g.stuckT = 0;
+              var gc0 = cellOf(g);
+              g.target = null;
+              planGuardStep(g, gc0);
+              if (!g.target) {
+                var wns = graphNeighbors(gc0.x, gc0.y);
+                if (wns.length) g.target = wns[Math.floor(Math.random() * wns.length)];
+              }
+            }
+          } else {
+            g.stuckT = 0;
+          }
+        } else {
+          g.stuckT = 0;
+        }
+        g.lastX = g.x; g.lastY = g.y;
+      }
+      // guard gold pickup / drop
+      var gc = cellOf(g);
+      if (!g.carry && !g.inHole && game.gold[key(gc.x, gc.y)] &&
+          Math.abs(g.x - gc.x) < 0.4 && Math.abs(g.y - gc.y) < 0.4 && Math.random() < 0.012) {
+        delete game.gold[key(gc.x, gc.y)];
+        g.carry = true; g.carryT = 14;
+      }
+      if (g.carry) {
+        g.carryT -= dt;
+        if (g.carryT <= 0 && !g.falling && !g.inHole) dropGold(g);
+      }
+      // catch player
+      if (!g.inHole && !g.climbOut && game.state === 'playing') {
+        if (Math.abs(g.x - p.x) < 0.55 && Math.abs(g.y - p.y) < 0.6) {
+          killPlayer('مسكك حارس!');
+          return;
+        }
+      }
+    }
+    updateHoles(dt);
+  }
+
+  function spawnParticles(cx, cy, color, n) {
+    for (var i = 0; i < n; i++) {
+      game.particles.push({
+        x: (cx + 0.5) * T, y: (cy + 0.5) * T,
+        vx: (Math.random() - 0.5) * 130, vy: -Math.random() * 110 - 15,
+        life: 0.45 + Math.random() * 0.4, t: 0, color: color,
+        size: 2 + Math.random() * 3
+      });
+    }
+  }
+  function updateParticles(dt) {
+    var i;
+    for (i = game.particles.length - 1; i >= 0; i--) {
+      var pt = game.particles[i];
+      pt.t += dt;
+      if (pt.t >= pt.life) { game.particles.splice(i, 1); continue; }
+      pt.vy += 420 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+    }
+    for (i = game.floats.length - 1; i >= 0; i--) {
+      game.floats[i].t -= dt; game.floats[i].y -= dt * 0.9;
+      if (game.floats[i].t <= 0) game.floats.splice(i, 1);
+    }
+  }
+
+  // ---------- drawing ----------
+  function rect(x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+
+  function drawTile(x, y) {
+    var px = x * T, py = y * T, t = tile(x, y);
+    if (t === '#') {
+      rect(px, py, T, T, '#a83e1f');
+      rect(px, py, T, 3, '#e07a3f');
+      rect(px, py + 9, T, 2, '#7c2a12');
+      rect(px, py + 17, T, 2, '#7c2a12');
+      var off = (y % 2) ? 5 : 12;
+      rect(px + off, py + 3, 2, 6, '#7c2a12');
+      rect(px + ((off + 10) % 18), py + 11, 2, 6, '#7c2a12');
+      rect(px, py, 1, T, 'rgba(0,0,0,.35)');
+    } else if (t === '@') {
+      rect(px, py, T, T, '#3d4a75');
+      rect(px + 1, py + 1, T - 2, 4, '#5d6fa3');
+      rect(px + 1, py + T - 4, T - 2, 3, '#232c4d');
+      rect(px + 3, py + 8, 3, 3, '#8fa3d9');
+      rect(px + T - 6, py + 8, 3, 3, '#8fa3d9');
+    } else if (t === 'H' || t === 'E') {
+      var open = t === 'H' || game.exitOpen;
+      var flash = t === 'E' && game.exitOpen && Math.floor(game.time * 4) % 2 === 0;
+      var rail = t === 'H' ? '#37d5e8' : (open ? (flash ? '#ffe66d' : '#7dff8a') : 'rgba(125,240,255,0.16)');
+      var rung = t === 'H' ? '#1d8fa3' : (open ? '#2f9e44' : 'rgba(125,240,255,0.10)');
+      rect(px + 3, py, 3, T, rail);
+      rect(px + T - 6, py, 3, T, rail);
+      for (var i = 0; i < 3; i++) rect(px + 3, py + 3 + i * 7, T - 6, 3, rung);
+      if (t === 'E' && game.exitOpen && y === 0) {
+        ctx.fillStyle = flash ? '#ffe66d' : '#7dff8a';
+        ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('▲', px + T / 2, py + 2);
+      }
+    } else if (t === '-') {
+      rect(px, py + 2, T, 3, '#c9d1ff');
+      rect(px, py + 2, T, 1, '#ffffff');
+      rect(px + 9, py + 2, 2, 5, '#8f97c9');
+    }
+    // hole refill warning: brick grows back
+    var h = game.holes[key(x, y)];
+    if (h) {
+      rect(px, py + T - 2, T, 2, 'rgba(224,122,63,.5)');
+      if (h.t < 0.9) {
+        var fillH = Math.floor((1 - h.t / 0.9) * T);
+        if (Math.floor(game.time * 10) % 2 === 0 || h.t < 0.45) {
+          rect(px, py + T - fillH, T, fillH, 'rgba(168,62,31,.85)');
+          rect(px, py + T - fillH, T, 2, '#ffb35c');
+        }
+      }
+    }
+  }
+
+  function drawGold(x, y) {
+    var px = x * T, py = y * T;
+    var bob = Math.sin(game.time * 4 + x * 1.7 + y) * 1.2;
+    rect(px + 3, py + 13 + bob, 14, 5, '#d9a400');
+    rect(px + 5, py + 9 + bob, 10, 5, '#ffd23f');
+    rect(px + 7, py + 6 + bob, 6, 4, '#ffe66d');
+    rect(px + 6, py + 10 + bob, 3, 2, '#fff6c9');
+    if (Math.sin(game.time * 6 + x * 3.1) > 0.82) {
+      rect(px + 15, py + 3 + bob, 2, 6, '#ffffff');
+      rect(px + 13, py + 5 + bob, 6, 2, '#ffffff');
+    }
+  }
+
+  function drawPerson(e) {
+    var cx = (e.x + 0.5) * T, cy = (e.y + 0.5) * T;
+    var guard = !e.isPlayer;
+    var skin = guard ? '#f2b183' : '#ffd9b3';
+    var body = guard ? '#d7263d' : '#f5f7ff';
+    var legs = guard ? '#5b1030' : '#2456d6';
+    var hat = guard ? '#2b2d5c' : '#37d5e8';
+    var wiggle = e.mode === 'trapped' ? Math.sin(game.time * 26 + e.phase) * 1.6 : 0;
+    cx += wiggle;
+    var hang = e.mode === 'rope' ? 5 : 0;
+    var top = cy - 9 + hang;
+    var frame = Math.floor(e.phase) % 2 === 0 ? 1 : -1;
+    var moving = e.mode === 'run' || e.mode === 'rope' || e.mode === 'climb';
+    var legSwing = moving ? frame * 3.4 : 0;
+    var armSwing = moving ? -frame * 3 : 0;
+
+    // legs
+    if (e.mode === 'climb') {
+      rect(cx - 6, top + 13, 4, 6, legs);
+      rect(cx + 2, top + 13 + (frame > 0 ? -2 : 0), 4, 6, legs);
+    } else if (e.mode === 'fall' || e.mode === 'rope') {
+      rect(cx - 6, top + 13, 4, 6, legs);
+      rect(cx + 2, top + 13, 4, 6, legs);
+    } else {
+      rect(cx - 3 + legSwing - 2, top + 13, 4, 6, legs);
+      rect(cx - 3 - legSwing + 2, top + 13, 4, 6, legs);
+    }
+    // shoes
+    rect(cx - 5 + (e.mode === 'run' ? legSwing : 0), top + 18, 5, 2, '#151528');
+    rect(cx + 1 - (e.mode === 'run' ? legSwing : 0), top + 18, 5, 2, '#151528');
+    // body
+    rect(cx - 4, top + 7, 9, 7, body);
+    if (guard) rect(cx - 4, top + 10, 9, 2, '#ffd23f');
+    else rect(cx - 4, top + 12, 9, 2, '#37d5e8');
+    // arms
+    if (e.mode === 'rope') {
+      rect(cx - 7, top - 4, 3, 9, body);
+      rect(cx + 4, top - 4, 3, 9, body);
+      rect(cx - 7, top - 6, 3, 3, skin);
+      rect(cx + 4, top - 6, 3, 3, skin);
+    } else if (e.mode === 'dig') {
+      var d = e.digDir;
+      rect(cx + (d > 0 ? 4 : -9), top + 8, 6, 3, body);
+      // pickaxe
+      ctx.strokeStyle = '#c9d1ff'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + d * 8, top + 4);
+      ctx.lineTo(cx + d * 12, top + 13);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffb35c';
+      ctx.beginPath();
+      ctx.moveTo(cx + d * 6, top + 3);
+      ctx.quadraticCurveTo(cx + d * 13, top + 1, cx + d * 14, top + 7);
+      ctx.stroke();
+      rect(cx - (d > 0 ? 7 : -4) - 3, top + 8, 3, 6, body);
+    } else if (e.mode === 'climb') {
+      rect(cx - 7, top + 2 + (frame > 0 ? 0 : 3), 3, 7, body);
+      rect(cx + 5, top + 2 + (frame > 0 ? 3 : 0), 3, 7, body);
+    } else {
+      rect(cx - 7, top + 8 + armSwing * 0.5, 3, 6, body);
+      rect(cx + 5, top + 8 - armSwing * 0.5, 3, 6, body);
+    }
+    // head
+    rect(cx - 4, top, 9, 7, skin);
+    rect(cx - 4, top - 2, 9, 3, hat);
+    rect(cx + (e.face > 0 ? 3 : -7), top, 4, 2, hat); // cap brim
+    // eyes
+    var ex = e.face > 0 ? 2 : -3;
+    if (game.state === 'dying' && e.isPlayer) {
+      rect(cx + ex, top + 3, 2, 2, '#151528');
+      rect(cx + ex - 4, top + 3, 2, 2, '#151528');
+    } else {
+      rect(cx + ex, top + 3, 2, 2, '#151528');
+      if (guard) rect(cx + ex - 1, top + 2, 4, 1, '#151528'); // angry brow
+    }
+    if (e.carry) {
+      rect(cx - 5, top - 9, 10, 4, '#ffd23f');
+      rect(cx - 3, top - 12, 6, 3, '#ffe66d');
+    }
+  }
+
+  function draw() {
+    ctx.save();
+    if (game.shake > 0) {
+      var m = game.shake * 14;
+      ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
+    }
+    rect(-12, -12, COLS * T + 24, ROWS * T + 24, '#07081a');
+    // faint background dots
+    ctx.fillStyle = 'rgba(90,105,190,0.20)';
+    for (var gy = 0; gy < ROWS; gy++)
+      for (var gx = 0; gx < COLS; gx++)
+        if ((gx * 7 + gy * 13) % 9 === 0) ctx.fillRect(gx * T + 9, gy * T + 9, 2, 2);
+
+    for (var y = 0; y < ROWS; y++)
+      for (var x = 0; x < COLS; x++) drawTile(x, y);
+    for (var k in game.gold) {
+      var parts = k.split(',');
+      drawGold(+parts[0], +parts[1]);
+    }
+    var i;
+    for (i = 0; i < game.guards.length; i++)
+      if (!game.guards[i].dead) drawPerson(game.guards[i]);
+    if (game.player) {
+      var blink = game.state === 'dying' && Math.floor(game.time * 10) % 2 === 0;
+      if (!blink) drawPerson(game.player);
+    }
+    for (i = 0; i < game.particles.length; i++) {
+      var pt = game.particles[i];
+      ctx.globalAlpha = Math.max(0, 1 - pt.t / pt.life);
+      rect(pt.x, pt.y, pt.size, pt.size, pt.color);
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    for (i = 0; i < game.floats.length; i++) {
+      var f = game.floats[i];
+      ctx.globalAlpha = Math.min(1, f.t * 2);
+      ctx.fillStyle = '#ffe66d';
+      ctx.fillText(f.text, (f.x + 0.5) * T, (f.y + 0.5) * T);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  // ---------- HUD / overlay ----------
+  var hudCache = {};
+  function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; el[id].textContent = v; } }
+  function updateHud() {
+    setText('hudScore', String(game.score));
+    setText('hudLevel', String((game.level % LEVELS.length) + 1) + (game.loop ? ' · جولة ' + (game.loop + 1) : ''));
+    setText('hudGold', game.goldGot + '/' + game.goldTotal);
+    var hearts = '';
+    for (var i = 0; i < Math.max(0, game.lives + 1); i++) hearts += '♥';
+    setText('hudLives', hearts || '—');
+  }
+  function showBanner(text) {
+    el.banner.textContent = text;
+    el.banner.className = 'banner show';
+    game.bannerT = 2.1;
+  }
+  function showOverlay(title, sub, text, btn) {
+    el.ovTitle.textContent = title;
+    el.ovSub.textContent = sub || '';
+    el.ovSub.hidden = !sub;
+    el.ovText.textContent = text;
+    el.ovBtn.textContent = btn;
+    el.overlay.hidden = false;
+  }
+  function hideOverlay() { el.overlay.hidden = true; }
+
+  // ---------- audio ----------
+  var audioCtx = null;
+  function beep(freq, dur, type, vol, slideTo, delay) {
+    if (!game.sound) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t0 = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+      g.gain.setValueAtTime(vol || 0.05, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (err) { /* audio unavailable */ }
+  }
+  function sfx(name) {
+    if (!game.sound) return;
+    switch (name) {
+      case 'dig': beep(180, 0.12, 'sawtooth', 0.045, 60); beep(90, 0.1, 'square', 0.03, 45, 0.03); break;
+      case 'deny': beep(140, 0.09, 'square', 0.035, 110); break;
+      case 'gold': beep(988, 0.09, 'square', 0.045); beep(1319, 0.14, 'square', 0.045, null, 0.07); break;
+      case 'trap': beep(120, 0.18, 'triangle', 0.09, 50); break;
+      case 'guardDie': beep(520, 0.25, 'square', 0.05, 90); break;
+      case 'die': beep(660, 0.7, 'square', 0.055, 55); break;
+      case 'exit': [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.16, 'square', 0.05, null, i * 0.11); }); break;
+      case 'win': [523, 659, 784, 1047, 1319].forEach(function (f, i) { beep(f, 0.2, 'square', 0.05, null, i * 0.12); }); break;
+      case 'extra': [784, 988, 1175].forEach(function (f, i) { beep(f, 0.15, 'triangle', 0.07, null, i * 0.09); }); break;
+      case 'over': [392, 330, 262, 196].forEach(function (f, i) { beep(f, 0.3, 'triangle', 0.06, null, i * 0.2); }); break;
+    }
+  }
+
+  // ---------- input ----------
+  // Pointer capture keeps a held button held even if the thumb drifts a
+  // little off it; releasing on pointerleave used to stop the runner
+  // mid-stride. Each button tracks its own pointer for multi-touch.
+  function bindHold(id, prop) {
+    var btn = document.getElementById(id);
+    var activeId = null;
+    function on(ev) {
+      ev.preventDefault();
+      if (activeId !== null) return;
+      activeId = ev.pointerId;
+      try { btn.setPointerCapture(ev.pointerId); } catch (err) { /* older browser */ }
+      input[prop] = true; btn.classList.add('held'); sfxUnlock();
+    }
+    function off(ev) {
+      if (ev.pointerId !== activeId) return;
+      ev.preventDefault();
+      activeId = null;
+      input[prop] = false; btn.classList.remove('held');
+    }
+    btn.addEventListener('pointerdown', on);
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointercancel', off);
+    btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  }
+  function bindDig(id, dir) {
+    var btn = document.getElementById(id);
+    var activeId = null;
+    btn.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault(); sfxUnlock();
+      if (activeId !== null) return;
+      activeId = ev.pointerId;
+      try { btn.setPointerCapture(ev.pointerId); } catch (err) { /* older browser */ }
+      btn.classList.add('held');
+      dig(dir);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (t) {
+      btn.addEventListener(t, function (ev) {
+        if (ev.pointerId !== activeId) return;
+        activeId = null;
+        btn.classList.remove('held');
+      });
+    });
+    btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  }
+  function sfxUnlock() {
+    if (game.sound && !audioCtx) beep(440, 0.01, 'square', 0.0001);
+    else if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  bindHold('btnLeft', 'left'); bindHold('btnRight', 'right');
+  bindHold('btnUp', 'up'); bindHold('btnDown', 'down');
+  bindDig('btnDigLeft', -1); bindDig('btnDigRight', 1);
+
+  var keyMap = {
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+    ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down'
+  };
+  window.addEventListener('keydown', function (ev) {
+    if (keyMap[ev.code]) { input[keyMap[ev.code]] = true; ev.preventDefault(); sfxUnlock(); return; }
+    if (ev.repeat) return;
+    if (ev.code === 'KeyZ' || ev.code === 'KeyQ' || ev.code === 'Comma') { dig(-1); ev.preventDefault(); }
+    else if (ev.code === 'KeyX' || ev.code === 'KeyE' || ev.code === 'Period') { dig(1); ev.preventDefault(); }
+    else if (ev.code === 'KeyP' || ev.code === 'Escape') togglePause();
+    else if (ev.code === 'KeyR') restartLevel();
+    else if (ev.code === 'KeyM') toggleSound();
+    else if (ev.code === 'Enter' || ev.code === 'Space') {
+      if (game.state === 'ready' || game.state === 'gameover' || game.state === 'won' || game.state === 'paused') {
+        ev.preventDefault(); overlayAction();
+      }
+    }
+  });
+  window.addEventListener('keyup', function (ev) {
+    if (keyMap[ev.code]) { input[keyMap[ev.code]] = false; ev.preventDefault(); }
+  });
+  window.addEventListener('blur', function () {
+    input.left = input.right = input.up = input.down = false;
+    if (game.state === 'playing') togglePause(true);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && game.state === 'playing') togglePause(true);
+  });
+  canvas.addEventListener('touchstart', function (ev) { ev.preventDefault(); }, { passive: false });
+
+  function togglePause(force) {
+    if (game.state === 'playing' || force === true && game.state === 'playing') {
+      game.state = 'paused';
+      showOverlay('⏸ إيقاف مؤقت', '', 'خد نفسك يا بطل. الدهب مستنيك والحراس واقفين مكانهم.', '▶ كمّل لعب');
+      el.btnPause.textContent = '▶';
+    } else if (game.state === 'paused') {
+      game.state = 'playing';
+      hideOverlay();
+      el.btnPause.textContent = '⏸';
+    }
+  }
+  function toggleSound() {
+    game.sound = !game.sound;
+    el.btnSound.textContent = game.sound ? '🔊' : '🔇';
+    if (game.sound) sfx('gold');
+  }
+  function overlayAction() {
+    sfxUnlock();
+    if (game.state === 'paused') { togglePause(); return; }
+    if (game.state === 'won') {
+      hideOverlay();
+      game.state = 'banner'; game.stateT = 1.3;
+      showBanner('الجولة ' + (game.loop + 1) + ' — المستوى 1: ' + LEVELS[0].name);
+      return;
+    }
+    newGame();
+  }
+  el.ovBtn.addEventListener('click', overlayAction);
+  el.btnPause.addEventListener('click', function () { togglePause(); });
+  el.btnRestart.addEventListener('click', function () { sfxUnlock(); restartLevel(); });
+  el.btnSound.addEventListener('click', toggleSound);
+
+  // ---------- main loop ----------
+  loadLevel(0);
+  updateHud();
+  // Semi-fixed timestep: split each frame's real elapsed time into substeps
+  // of at most 1/120s and simulate exactly that much. A rigid 1/120
+  // accumulator made characters advance 1 step one frame and 3 the next on
+  // 90Hz screens (and with any rAF jitter), which reads as stutter.
+  var last = 0, MAX_STEP = 1 / 120;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (!last) last = ts;
+    var dt = Math.min(0.06, (ts - last) / 1000);
+    last = ts;
+    if (dt > 0) {
+      var n = Math.max(1, Math.ceil(dt / MAX_STEP));
+      var h = dt / n;
+      for (var i = 0; i < n; i++) update(h);
+    }
+    draw();
+  }
+  requestAnimationFrame(frame);
+
+  // small handle for testing / debugging
+  window.LodeRunnerGame = {
+    game: game, input: input, dig: dig, newGame: newGame, restartLevel: restartLevel,
+    loadLevel: loadLevel, levels: LEVELS,
+    snapshot: function () {
+      return {
+        state: game.state, level: game.level, loop: game.loop, score: game.score,
+        lives: game.lives, goldGot: game.goldGot, goldTotal: game.goldTotal,
+        exitOpen: game.exitOpen,
+        player: game.player ? { x: game.player.x, y: game.player.y, inHole: game.player.inHole } : null,
+        guards: game.guards.map(function (g) {
+          return { x: g.x, y: g.y, dead: g.dead, inHole: g.inHole, carry: g.carry };
+        }),
+        holes: Object.keys(game.holes).length
+      };
+    }
+  };
+})();
+</script>
+
+
+<script>(() => {
+  addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.composedPath().find((node) =>
+      node instanceof HTMLAnchorElement || node instanceof HTMLAreaElement);
+    if (!link || link.hasAttribute("download")) return;
+    let url;
+    try { url = new URL(link.href); } catch { return; }
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.origin === location.origin) return;
+    if (["", "_self", "_top", "_parent"].includes(link.target.toLowerCase())) link.target = "_blank";
+  });
+})();</script>
+<script>
+/* Local progress: the game keeps its state in memory only, so we remember the
+   level and score on this device and offer to carry on where he stopped. */
+(function () {
+  var KEY = 'lode-progress-v1';
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; }
+  }
+  function save(o) {
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  }
+  var saved = load();
+  var best = { level: saved.bestLevel || 0, score: saved.bestScore || 0 };
+
+  function ready() {
+    return window.LodeRunnerGame && window.LodeRunnerGame.snapshot && window.LodeRunnerGame.snapshot().state;
+  }
+  function snapshot() {
+    try { return window.LodeRunnerGame.snapshot(); } catch (e) { return null; }
+  }
+
+  // carry on from the saved level once the game is up
+  var tries = 0;
+  var boot = setInterval(function () {
+    tries += 1;
+    if (tries > 40) { clearInterval(boot); return; }
+    if (!ready()) return;
+    clearInterval(boot);
+    if (saved.level && saved.level > 1) {
+      try {
+        window.LodeRunnerGame.loadLevel(saved.level - 1);
+        if (saved.score) window.LodeRunnerGame.game.score = saved.score;
+        banner('\u0643\u0645\u0651\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + saved.level);
+      } catch (e) {}
+    }
+    tick();
+  }, 250);
+
+  function banner(text) {
+    var d = document.createElement('div');
+    d.textContent = text;
+    d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;' +
+      'background:rgba(15,23,42,.92);color:#fde68a;font:700 13px/1.2 system-ui,-apple-system,sans-serif;padding:8px 14px;border-radius:999px;' +
+      'pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 4000);
+  }
+
+  var last = '';
+  function tick() {
+    var s = snapshot();
+    if (!s) return;
+    var rec = { level: s.level, score: s.score, bestLevel: best.level, bestScore: best.score };
+    if (s.level > best.level) best.level = s.level;
+    if (s.score > best.score) best.score = s.score;
+    rec.bestLevel = best.level;
+    rec.bestScore = best.score;
+    var json = JSON.stringify(rec);
+    if (json !== last) { last = json; save(rec); }
+  }
+  setInterval(tick, 1500);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) tick(); });
+  window.addEventListener('pagehide', tick);
+})();
+</script>
+</body></html>
