@@ -1460,6 +1460,12 @@
         G.game.level = saved.level;
         G.game.score = saved.score || 0;
         G.game.lives = saved.lives || 3;
+        var hl = document.getElementById('hudLevel');
+        if (hl) hl.textContent = String((saved.level % 8) + 1);
+        var hs = document.getElementById('hudScore');
+        if (hs) hs.textContent = String(saved.score || 0);
+        var hv = document.getElementById('hudLives');
+        if (hv) hv.textContent = new Array((saved.lives || 3) + 1).join('\u2665');
         banner('\u0643\u0645\u0651\u0644 \u0645\u0646 \u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + (saved.level + 1));
       } catch (e) {}
     }
